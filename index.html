@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BancaMZ</title>
 <style>
-:root{--bg:#f6f7f4;--surface:#fff;--text:#1d2529;--muted:#5d6a70;--accent:#1f7a4d;--gold:#c98a00;--on:#fff;--border:#dfe3de;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--surface:#1b2420;--text:#eef2ef;--muted:#9fada6;--accent:#4fc08a;--gold:#f0b73a;--on:#0c1a13;--border:#2a3731;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121816;--surface:#1b2420;--text:#eef2ef;--muted:#9fada6;--accent:#4fc08a;--gold:#f0b73a;--on:#0c1a13;--border:#2a3731;color-scheme:dark}
+:root{--bg:#f6f7f4;--surface:#fff;--text:#1d2529;--muted:#5d6a70;--accent:#1f7a4d;--gold:#c98a00;--on:#fff;--border:#dfe3de;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--surface:#1b2420;--text:#eef2ef;--muted:#9fada6;--accent:#4fc08a;--gold:#f0b73a;--on:#0c1a13;--border:#2a3731;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px 40px}
@@ -15,9 +14,8 @@ header{padding:18px 0 8px;display:flex;justify-content:space-between;align-items
 h1{font-size:1.5rem;margin:0;letter-spacing:-.5px}h1 span{color:var(--accent)}
 h2{font-size:1.1rem;margin:26px 0 10px}
 .btn{background:var(--accent);color:var(--on);border:0;border-radius:8px;padding:10px 16px;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn:disabled{opacity:.6}
 .meta{color:var(--muted);font-size:.88rem}
-/* banner */
 #banner{position:relative;border-radius:14px;overflow:hidden;height:150px;margin:12px 0}
 .slide{position:absolute;inset:0;display:flex;align-items:center;gap:16px;padding:0 20px;color:#fff;opacity:0;transition:opacity .6s}
 .slide.on{opacity:1}
@@ -66,7 +64,7 @@ footer{color:var(--muted);font-size:.82rem;margin-top:28px;text-align:center}
   <div><label for="fp">Preço (MT), opcional</label><input id="fp" type="number" min="0"></div>
   <div><label for="fw">WhatsApp (só números, ex.: 841234567)</label><input id="fw" inputmode="numeric" maxlength="12"></div>
   <div><label for="fi">Foto do produto ou serviço</label><input id="fi" type="file" accept="image/*"></div>
-  <div><label for="fplan">Plano</label><select id="fplan"><option value="0">Grátis</option><option value="1">Destaque (pago)</option></select></div>
+  <p class="meta" style="margin:0">Quer o seu anúncio em destaque? Veja os planos mais abaixo.</p>
   <button class="btn" id="save">Publicar negócio</button>
 </div>
 
@@ -75,7 +73,7 @@ footer{color:var(--muted);font-size:.82rem;margin-top:28px;text-align:center}
   <select id="cat"></select>
   <select id="city"></select>
 </div>
-<div class="grid" id="list"></div>
+<div class="grid" id="list"><div class="empty">A carregar…</div></div>
 
 <h2>Anuncie na BancaMZ</h2>
 <div class="plans">
@@ -83,81 +81,100 @@ footer{color:var(--muted);font-size:.82rem;margin-top:28px;text-align:center}
   <div class="plan"><h3>Destaque</h3><div class="pr">250 MT/semana</div><ul><li>Aparece no topo</li><li>Selo dourado</li></ul></div>
   <div class="plan"><h3>Banner</h3><div class="pr">1000 MT/semana</div><ul><li>Faixa rotativa no topo</li><li>Máxima visibilidade</li></ul></div>
 </div>
-<p class="meta">Preços de exemplo. Pagamento por M-Pesa ou e-Mola será ligado numa fase seguinte.</p>
+<p class="meta">Para contratar Destaque ou Banner, contacte-nos por WhatsApp.</p>
 
-<footer>Protótipo: os dados ficam guardados só neste dispositivo.</footer>
+<footer>© 2026 BancaMZ · Os anúncios são publicados pelos próprios utilizadores.</footer>
 </div>
-<script>
-var CATS={"Alimentação":["🍞","#c2410c"],"Serviços":["🛠️","#1d4ed8"],"Construção":["🏗️","#92400e"],"Beleza":["💇","#be185d"],"Tecnologia":["📱","#4338ca"],"Transporte":["🚚","#0f766e"],"Agricultura":["🌽","#4d7c0f"],"Outros":["🛍️","#475569"]};
-var CITIES=["Maputo","Matola","Beira","Nampula","Quelimane","Tete","Chimoio","Pemba","Xai-Xai","Inhambane"];
-var ADS=[
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCJWFJRQihk4FbmUQ8SJrljX6NVnxP1fuo",
+  authDomain: "bancamz.firebaseapp.com",
+  projectId: "bancamz",
+  storageBucket: "bancamz.firebasestorage.app",
+  messagingSenderId: "580819914594",
+  appId: "1:580819914594:web:305a2f2c4a56281423663b"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const CATS={"Alimentação":["🍞","#c2410c"],"Serviços":["🛠️","#1d4ed8"],"Construção":["🏗️","#92400e"],"Beleza":["💇","#be185d"],"Tecnologia":["📱","#4338ca"],"Transporte":["🚚","#0f766e"],"Agricultura":["🌽","#4d7c0f"],"Outros":["🛍️","#475569"]};
+const CITIES=["Maputo","Matola","Beira","Nampula","Quelimane","Tete","Chimoio","Pemba","Xai-Xai","Inhambane"];
+const ADS=[
 {t:"Anuncie aqui o seu negócio",s:"Banner a partir de 1000 MT/semana",e:"📣",g:"linear-gradient(120deg,#1f7a4d,#0f4c32)"},
-{t:"Padaria Sol Nascente",s:"Pão fresco todos os dias em Maputo",e:"🍞",g:"linear-gradient(120deg,#c2410c,#7c2d12)"},
-{t:"Salão Bela Vida",s:"Cabelo, unhas e maquilhagem na Beira",e:"💇",g:"linear-gradient(120deg,#be185d,#831843)"}
+{t:"O seu produto à vista de todos",s:"Fale connosco por WhatsApp",e:"🛍️",g:"linear-gradient(120deg,#1d4ed8,#1e3a8a)"},
+{t:"Destaque o seu serviço",s:"Apareça no topo da lista",e:"⭐",g:"linear-gradient(120deg,#c98a00,#7a5200)"}
 ];
-var SEED=[
-{n:"Padaria Sol Nascente",c:"Alimentação",t:"Maputo",d:"Pão fresco e bolos todos os dias.",p:5,w:"841111111",f:1},
-{n:"Canalizador Rápido",c:"Construção",t:"Matola",d:"Reparações de canalização ao domicílio.",p:800,w:"842222222",f:0},
-{n:"Salão Bela Vida",c:"Beleza",t:"Beira",d:"Cabelo, unhas e maquilhagem.",p:500,w:"843333333",f:1},
-{n:"Reparação de Telemóveis",c:"Tecnologia",t:"Nampula",d:"Ecrãs, baterias e software.",p:0,w:"844444444",f:0}
-];
-var KEY="bancamz_v2",items=[],photo="";
-function load(){try{var r=localStorage.getItem(KEY);if(r){items=JSON.parse(r);return}}catch(e){}items=SEED.slice()}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){alert("Sem espaço para guardar. Tenta uma foto mais pequena.")}}
-function fill(sel,arr,all){sel.textContent="";if(all){var o=document.createElement("option");o.value="";o.textContent=all;sel.appendChild(o)}arr.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
-function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+let items=[],photo="";
+const $=id=>document.getElementById(id);
+function fill(sel,arr,all){sel.textContent="";if(all){const o=document.createElement("option");o.value="";o.textContent=all;sel.appendChild(o)}arr.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+
 function render(){
-  var q=document.getElementById("q").value.toLowerCase(),c=document.getElementById("cat").value,t=document.getElementById("city").value;
-  var box=document.getElementById("list");box.textContent="";
-  var res=items.filter(function(i){return(!c||i.c===c)&&(!t||i.t===t)&&(!q||(i.n+" "+i.d).toLowerCase().indexOf(q)>-1)});
-  res.sort(function(a,b){return (b.f?1:0)-(a.f?1:0)});
-  if(!res.length){box.appendChild(el("div","empty","Nenhum negócio encontrado."));return}
-  res.forEach(function(i){
-    var d=el("div","card"+(i.f?" feat":""));
-    var cv=CATS[i.c]||CATS["Outros"];
-    var im=el("div","img",i.img?"":cv[0]);
+  const q=$("q").value.toLowerCase(),c=$("cat").value,t=$("city").value;
+  const box=$("list");box.textContent="";
+  const res=items.filter(i=>(!c||i.c===c)&&(!t||i.t===t)&&(!q||((i.n||"")+" "+(i.d||"")).toLowerCase().includes(q)));
+  res.sort((a,b)=>(b.f?1:0)-(a.f?1:0));
+  if(!res.length){box.appendChild(el("div","empty",items.length?"Nenhum negócio encontrado.":"Ainda não há negócios. Seja o primeiro a publicar!"));return}
+  res.forEach(i=>{
+    const d=el("div","card"+(i.f?" feat":""));
+    const cv=CATS[i.c]||CATS["Outros"];
+    const im=el("div","img",i.img?"":cv[0]);
     im.style.backgroundColor=cv[1];
     if(i.img&&/^data:image\//.test(i.img))im.style.backgroundImage="url("+i.img+")";
     if(i.f)im.appendChild(el("span","badge","⭐ Destaque"));
     d.appendChild(im);
-    var b=el("div","body");
-    b.appendChild(el("span","tag",i.c+" · "+i.t));
-    b.appendChild(el("h3","",i.n));
-    b.appendChild(el("div","",i.d));
+    const b=el("div","body");
+    b.appendChild(el("span","tag",(i.c||"")+" · "+(i.t||"")));
+    b.appendChild(el("h3","",i.n||""));
+    b.appendChild(el("div","",i.d||""));
     if(i.p>0)b.appendChild(el("div","price","A partir de "+i.p+" MT"));
-    var num=String(i.w||"").replace(/\D/g,"");
-    if(num){var a=el("a","btn","Contactar no WhatsApp");a.href="https://wa.me/258"+num;a.target="_blank";a.rel="noopener";b.appendChild(a)}
+    const num=String(i.w||"").replace(/\D/g,"");
+    if(num){const a=el("a","btn","Contactar no WhatsApp");a.href="https://wa.me/258"+num;a.target="_blank";a.rel="noopener";b.appendChild(a)}
     d.appendChild(b);box.appendChild(d);
   });
 }
+
 // banner rotativo
-var bn=document.getElementById("banner"),cur=0;
-ADS.forEach(function(a,i){var s=el("div","slide"+(i?"":" on"));s.style.background=a.g;s.appendChild(el("div","em",a.e));var w=el("div");w.appendChild(el("b","",a.t));w.appendChild(el("span","",a.s));s.appendChild(w);s.appendChild(el("span","ad","Anúncio"));bn.appendChild(s)});
-setInterval(function(){var s=bn.children;s[cur].classList.remove("on");cur=(cur+1)%s.length;s[cur].classList.add("on")},4000);
-fill(document.getElementById("cat"),Object.keys(CATS),"Todas as categorias");
-fill(document.getElementById("city"),CITIES,"Todas as cidades");
-fill(document.getElementById("fc"),Object.keys(CATS));
-fill(document.getElementById("fcity"),CITIES);
-load();render();
-["q","cat","city"].forEach(function(id){document.getElementById(id).addEventListener("input",render)});
-document.getElementById("toggle").onclick=function(){document.getElementById("form").classList.toggle("open")};
+const bn=$("banner");let cur=0;
+ADS.forEach((a,i)=>{const s=el("div","slide"+(i?"":" on"));s.style.background=a.g;s.appendChild(el("div","em",a.e));const w=el("div");w.appendChild(el("b","",a.t));w.appendChild(el("span","",a.s));s.appendChild(w);s.appendChild(el("span","ad","Anúncio"));bn.appendChild(s)});
+setInterval(()=>{const s=bn.children;s[cur].classList.remove("on");cur=(cur+1)%s.length;s[cur].classList.add("on")},4000);
+
+fill($("cat"),Object.keys(CATS),"Todas as categorias");
+fill($("city"),CITIES,"Todas as cidades");
+fill($("fc"),Object.keys(CATS));
+fill($("fcity"),CITIES);
+["q","cat","city"].forEach(id=>$(id).addEventListener("input",render));
+$("toggle").onclick=()=>$("form").classList.toggle("open");
+
+// dados em tempo real
+onSnapshot(query(collection(db,"negocios"),orderBy("ts","desc"),limit(100)),
+  snap=>{items=snap.docs.map(d=>d.data());render()},
+  err=>{console.error(err);$("list").textContent="";$("list").appendChild(el("div","empty","Não foi possível carregar os negócios. Tente novamente mais tarde."))});
+
 // foto reduzida
-document.getElementById("fi").onchange=function(e){
-  var f=e.target.files[0];photo="";if(!f)return;
-  var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){
-    var m=500,k=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement("canvas");
+$("fi").onchange=e=>{
+  const f=e.target.files[0];photo="";if(!f)return;
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+    const k=Math.min(1,500/Math.max(im.width,im.height)),cv=document.createElement("canvas");
     cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
     photo=cv.toDataURL("image/jpeg",.7)};im.src=r.result};r.readAsDataURL(f)};
-document.getElementById("save").onclick=function(){
-  var n=document.getElementById("fn").value.trim(),d=document.getElementById("fd").value.trim();
-  if(!n||!d){alert("Preenche o nome e a descrição.");return}
-  var f=document.getElementById("fplan").value==="1";
-  items.unshift({n:n,d:d,c:document.getElementById("fc").value,t:document.getElementById("fcity").value,p:Number(document.getElementById("fp").value)||0,w:document.getElementById("fw").value,img:photo,f:f?1:0});
-  persist();
-  ["fn","fd","fp","fw","fi"].forEach(function(id){document.getElementById(id).value=""});photo="";
-  document.getElementById("form").classList.remove("open");
-  if(f)alert("Destaque ativado em modo de demonstração. No site real, o destaque ficaria ativo após o pagamento.");
-  render();
+
+$("save").onclick=async()=>{
+  const n=$("fn").value.trim(),d=$("fd").value.trim();
+  if(!n||!d){alert("Preencha o nome e a descrição.");return}
+  const btn=$("save");btn.disabled=true;
+  try{
+    const doc={n:n,d:d,c:$("fc").value,t:$("fcity").value,p:Number($("fp").value)||0,w:$("fw").value.replace(/\D/g,""),f:0,ts:Date.now()};
+    if(photo)doc.img=photo;
+    await addDoc(collection(db,"negocios"),doc);
+    ["fn","fd","fp","fw","fi"].forEach(id=>$(id).value="");photo="";
+    $("form").classList.remove("open");
+  }catch(e){console.error(e);alert("Não foi possível publicar. Tente novamente.")}
+  btn.disabled=false;
 };
 </script>
 </body>
