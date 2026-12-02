@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BancaMZ</title>
 <style>
-:root{--bg:#f6f7f4;--surface:#fff;--text:#1d2529;--muted:#5d6a70;--accent:#1f7a4d;--gold:#c98a00;--on:#fff;--border:#dfe3de;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#121816;--surface:#1b2420;--text:#eef2ef;--muted:#9fada6;--accent:#4fc08a;--gold:#f0b73a;--on:#0c1a13;--border:#2a3731;color-scheme:dark}}
+:root{--bg:#f6f7f4;--surface:#fff;--text:#1d2529;--muted:#5d6a70;--accent:#1f7a4d;--gold:#c98a00;--red:#b42318;--on:#fff;--border:#dfe3de;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--surface:#1b2420;--text:#eef2ef;--muted:#9fada6;--accent:#4fc08a;--gold:#f0b73a;--red:#f97066;--on:#0c1a13;--border:#2a3731;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px 40px}
 header{padding:18px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hb{display:flex;gap:8px;align-items:center}
 h1{font-size:1.5rem;margin:0;letter-spacing:-.5px}h1 span{color:var(--accent)}
 h2{font-size:1.1rem;margin:26px 0 10px}
 .btn{background:var(--accent);color:var(--on);border:0;border-radius:8px;padding:10px 16px;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.red{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.sm{padding:6px 10px;font-size:.82rem}
 .btn:disabled{opacity:.6}
 .meta{color:var(--muted);font-size:.88rem}
 #banner{position:relative;border-radius:14px;overflow:hidden;height:150px;margin:12px 0}
@@ -34,15 +38,17 @@ input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);bor
 .body h3{margin:0;font-size:1.05rem}
 .tag{font-size:.78rem;color:var(--accent);font-weight:600}
 .price{font-weight:700;color:var(--gold)}
-.body .btn{margin-top:auto}
-#form{display:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;gap:10px}
-#form.open{display:grid}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.panel{display:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;gap:10px}
+.panel.open{display:grid}
 label{font-size:.85rem;color:var(--muted)}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .plan{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
 .plan h3{margin:0 0 4px}.plan .pr{font-size:1.3rem;font-weight:800;color:var(--accent)}
 .plan ul{padding-left:18px;margin:8px 0;color:var(--muted);font-size:.9rem}
 .empty{color:var(--muted);text-align:center;padding:30px 0;grid-column:1/-1}
+.err{color:var(--red);font-size:.88rem;margin:0}
+.admin{background:var(--gold);color:#111;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px}
 footer{color:var(--muted);font-size:.82rem;margin-top:28px;text-align:center}
 </style>
 </head>
@@ -50,22 +56,36 @@ footer{color:var(--muted);font-size:.82rem;margin-top:28px;text-align:center}
 <div class="wrap">
 <header>
   <h1>Banca<span>MZ</span></h1>
-  <button class="btn" id="toggle">+ Publicar</button>
+  <div class="hb">
+    <button class="btn" id="toggle">+ Publicar</button>
+    <button class="btn alt" id="login">Entrar</button>
+  </div>
 </header>
-<p class="meta" style="margin:0">O mercado de negócios e serviços de Moçambique.</p>
+<p class="meta" style="margin:0" id="who">O mercado de negócios e serviços de Moçambique.</p>
 
 <div id="banner"></div>
 
-<div id="form">
+<div class="panel" id="auth">
+  <b>Entrar ou criar conta</b>
+  <div><label for="em">Email</label><input id="em" type="email" autocomplete="email"></div>
+  <div><label for="pw">Palavra-passe (mínimo 6 caracteres)</label><input id="pw" type="password" autocomplete="current-password"></div>
+  <p class="err" id="aerr"></p>
+  <button class="btn" id="bin">Entrar</button>
+  <button class="btn alt" id="breg">Criar conta</button>
+  <button class="btn alt" id="bgoogle">Entrar com Google</button>
+</div>
+
+<div class="panel" id="form">
+  <b id="ftitle">Publicar negócio</b>
   <div><label for="fn">Nome do negócio</label><input id="fn" maxlength="60"></div>
   <div><label for="fc">Categoria</label><select id="fc"></select></div>
   <div><label for="fcity">Cidade</label><select id="fcity"></select></div>
   <div><label for="fd">Descrição</label><textarea id="fd" rows="3" maxlength="200"></textarea></div>
   <div><label for="fp">Preço (MT), opcional</label><input id="fp" type="number" min="0"></div>
   <div><label for="fw">WhatsApp (só números, ex.: 841234567)</label><input id="fw" inputmode="numeric" maxlength="12"></div>
-  <div><label for="fi">Foto do produto ou serviço</label><input id="fi" type="file" accept="image/*"></div>
-  <p class="meta" style="margin:0">Quer o seu anúncio em destaque? Veja os planos mais abaixo.</p>
+  <div id="fiwrap"><label for="fi">Foto do produto ou serviço</label><input id="fi" type="file" accept="image/*"></div>
   <button class="btn" id="save">Publicar negócio</button>
+  <button class="btn alt" id="cancel">Cancelar</button>
 </div>
 
 <div class="bar">
@@ -88,7 +108,8 @@ footer{color:var(--muted);font-size:.82rem;margin-top:28px;text-align:center}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit, doc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCJWFJRQihk4FbmUQ8SJrljX6NVnxP1fuo",
@@ -100,6 +121,7 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
 
 const CATS={"Alimentação":["🍞","#c2410c"],"Serviços":["🛠️","#1d4ed8"],"Construção":["🏗️","#92400e"],"Beleza":["💇","#be185d"],"Tecnologia":["📱","#4338ca"],"Transporte":["🚚","#0f766e"],"Agricultura":["🌽","#4d7c0f"],"Outros":["🛍️","#475569"]};
 const CITIES=["Maputo","Matola","Beira","Nampula","Quelimane","Tete","Chimoio","Pemba","Xai-Xai","Inhambane"];
@@ -108,10 +130,11 @@ const ADS=[
 {t:"O seu produto à vista de todos",s:"Fale connosco por WhatsApp",e:"🛍️",g:"linear-gradient(120deg,#1d4ed8,#1e3a8a)"},
 {t:"Destaque o seu serviço",s:"Apareça no topo da lista",e:"⭐",g:"linear-gradient(120deg,#c98a00,#7a5200)"}
 ];
-let items=[],photo="";
+let items=[],photo="",user=null,isAdmin=false,editingId=null;
 const $=id=>document.getElementById(id);
 function fill(sel,arr,all){sel.textContent="";if(all){const o=document.createElement("option");o.value="";o.textContent=all;sel.appendChild(o)}arr.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function panel(id,open){["auth","form"].forEach(p=>$(p).classList.toggle("open",p===id&&open))}
 
 function render(){
   const q=$("q").value.toLowerCase(),c=$("cat").value,t=$("city").value;
@@ -134,6 +157,14 @@ function render(){
     if(i.p>0)b.appendChild(el("div","price","A partir de "+i.p+" MT"));
     const num=String(i.w||"").replace(/\D/g,"");
     if(num){const a=el("a","btn","Contactar no WhatsApp");a.href="https://wa.me/258"+num;a.target="_blank";a.rel="noopener";b.appendChild(a)}
+    const mine=user&&i.uid===user.uid;
+    if(mine||isAdmin){
+      const ac=el("div","acts");
+      const e=el("button","btn alt sm","Editar");e.onclick=()=>startEdit(i);ac.appendChild(e);
+      const x=el("button","btn red sm","Apagar");x.onclick=async()=>{if(!confirm("Apagar este anúncio?"))return;try{await deleteDoc(doc(db,"negocios",i.id))}catch(er){alert("Não foi possível apagar.")}};ac.appendChild(x);
+      if(isAdmin){const f=el("button","btn alt sm",i.f?"Tirar destaque":"Dar destaque");f.onclick=async()=>{try{await updateDoc(doc(db,"negocios",i.id),{f:i.f?0:1})}catch(er){alert("Não foi possível alterar.")}};ac.appendChild(f)}
+      b.appendChild(ac);
+    }
     d.appendChild(b);box.appendChild(d);
   });
 }
@@ -148,14 +179,49 @@ fill($("city"),CITIES,"Todas as cidades");
 fill($("fc"),Object.keys(CATS));
 fill($("fcity"),CITIES);
 ["q","cat","city"].forEach(id=>$(id).addEventListener("input",render));
-$("toggle").onclick=()=>$("form").classList.toggle("open");
 
 // dados em tempo real
 onSnapshot(query(collection(db,"negocios"),orderBy("ts","desc"),limit(100)),
-  snap=>{items=snap.docs.map(d=>d.data());render()},
+  snap=>{items=snap.docs.map(d=>({id:d.id,...d.data()}));render()},
   err=>{console.error(err);$("list").textContent="";$("list").appendChild(el("div","empty","Não foi possível carregar os negócios. Tente novamente mais tarde."))});
 
-// foto reduzida
+// autenticação
+function authMsg(e){const c=(e&&e.code)||"";
+  if(c.includes("invalid-email"))return "Email inválido.";
+  if(c.includes("weak-password"))return "A palavra-passe precisa de pelo menos 6 caracteres.";
+  if(c.includes("email-already-in-use"))return "Este email já tem conta. Toque em Entrar.";
+  if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found"))return "Email ou palavra-passe incorretos.";
+  if(c.includes("popup-closed"))return "Janela fechada antes de terminar.";
+  if(c.includes("unauthorized-domain"))return "Domínio não autorizado no Firebase.";
+  return "Não foi possível entrar. Tente novamente."}
+async function run(fn){$("aerr").textContent="";try{await fn();panel("auth",false)}catch(e){console.error(e);$("aerr").textContent=authMsg(e)}}
+$("bin").onclick=()=>run(()=>signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value));
+$("breg").onclick=()=>run(()=>createUserWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value));
+$("bgoogle").onclick=()=>run(()=>signInWithPopup(auth,new GoogleAuthProvider()));
+$("login").onclick=async()=>{if(user){await signOut(auth)}else{panel("auth",!$("auth").classList.contains("open"))}};
+
+onAuthStateChanged(auth,async u=>{
+  user=u;isAdmin=false;
+  if(u){try{isAdmin=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){isAdmin=false}}
+  $("login").textContent=u?"Sair":"Entrar";
+  const w=$("who");w.textContent=u?("Sessão iniciada: "+(u.email||"")+" "):"O mercado de negócios e serviços de Moçambique.";
+  if(u&&isAdmin)w.appendChild(el("span","admin","ADMIN"));
+  render();
+});
+
+// publicar / editar
+function resetForm(){["fn","fd","fp","fw","fi"].forEach(id=>$(id).value="");photo="";editingId=null;$("ftitle").textContent="Publicar negócio";$("save").textContent="Publicar negócio";$("fiwrap").style.display=""}
+$("toggle").onclick=()=>{
+  if(!user){$("aerr").textContent="Entre ou crie uma conta para publicar.";panel("auth",true);return}
+  if($("form").classList.contains("open")){panel("form",false)}else{resetForm();panel("form",true)}
+};
+$("cancel").onclick=()=>{resetForm();panel("form",false)};
+function startEdit(i){
+  editingId=i.id;
+  $("fn").value=i.n||"";$("fc").value=i.c;$("fcity").value=i.t;$("fd").value=i.d||"";$("fp").value=i.p||"";$("fw").value=i.w||"";
+  $("ftitle").textContent="Editar anúncio";$("save").textContent="Guardar alterações";$("fiwrap").style.display="none";
+  panel("form",true);window.scrollTo({top:0,behavior:"smooth"});
+}
 $("fi").onchange=e=>{
   const f=e.target.files[0];photo="";if(!f)return;
   const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
@@ -164,16 +230,16 @@ $("fi").onchange=e=>{
     photo=cv.toDataURL("image/jpeg",.7)};im.src=r.result};r.readAsDataURL(f)};
 
 $("save").onclick=async()=>{
+  if(!user){panel("auth",true);return}
   const n=$("fn").value.trim(),d=$("fd").value.trim();
   if(!n||!d){alert("Preencha o nome e a descrição.");return}
   const btn=$("save");btn.disabled=true;
+  const data={n:n,d:d,c:$("fc").value,t:$("fcity").value,p:Number($("fp").value)||0,w:$("fw").value.replace(/\D/g,"")};
   try{
-    const doc={n:n,d:d,c:$("fc").value,t:$("fcity").value,p:Number($("fp").value)||0,w:$("fw").value.replace(/\D/g,""),f:0,ts:Date.now()};
-    if(photo)doc.img=photo;
-    await addDoc(collection(db,"negocios"),doc);
-    ["fn","fd","fp","fw","fi"].forEach(id=>$(id).value="");photo="";
-    $("form").classList.remove("open");
-  }catch(e){console.error(e);alert("Não foi possível publicar. Tente novamente.")}
+    if(editingId){await updateDoc(doc(db,"negocios",editingId),data)}
+    else{const nd={...data,f:0,ts:Date.now(),uid:user.uid};if(photo)nd.img=photo;await addDoc(collection(db,"negocios"),nd)}
+    resetForm();panel("form",false);
+  }catch(e){console.error(e);alert("Não foi possível guardar. Tente novamente.")}
   btn.disabled=false;
 };
 </script>
